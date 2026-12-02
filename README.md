@@ -1,239 +1,63 @@
 # ATEscope
 
-### ATE Data Analysis & Engineering Toolkit
+**ATE Data Analysis & Engineering Toolkit**
 
-**Understand your test data. Discover what matters.**
+ATEscope is a customizable Python toolkit for semiconductor ATE data. The goal is to provide a common data model and reusable analysis workflows across STDF, CSV and Excel inputs, with support for single-wafer inspection and multi-wafer/lot comparison.
 
-ATEscope is a customizable Python-based framework designed for semiconductor test engineers to analyze, visualize, compare, and report Automatic Test Equipment (ATE) data.
+## Status: v0.1 foundation
 
-The project aims to provide a unified environment for semiconductor test data analysis, combining reusable analysis functions, flexible data processing, and interactive visualization.
+Implemented:
+- CSV and XLSX import into a normalized dataset
+- Part-level and measurement-level tables
+- Basic inspection, yield, bin and parametric summaries
+- Multi-file loading
+- CLI and Python API
+- Initial tests
 
-The long-term vision is to create an extensible engineering toolkit that can serve as a flexible alternative to traditional ATE data analysis tools.
+Not yet enabled:
+- STDF parsing. The adapter is intentionally pending validation against real V93000/SmarTest and J750/IG-XL files.
+- Wafer maps, GUI, advanced retest handling and production qualification.
 
----
-
-## Key Features
-
-🚧 **Under Development**
-
-- **Multi-format Data Support**
-  - STDF (Standard Test Data Format)
-  - CSV
-  - Excel (XLSX)
-
-- **Test Data Analysis**
-  - Yield and pass/fail analysis
-  - Hard bin and soft bin analysis
-  - Parametric test analysis
-  - Statistical summaries
-  - Test result distributions
-
-- **Multi-Wafer & Lot Analysis**
-  - Compare multiple wafers
-  - Analyze multiple production lots
-  - Identify test variations
-  - Compare parametric distributions
-
-- **Data Visualization**
-  - Histograms
-  - Box plots
-  - Wafer maps
-  - Test result trends
-  - Parametric distributions
-
-- **Customization**
-  - User-defined analysis functions
-  - Reusable analysis modules
-  - Configurable workflows
-  - Extensible architecture
-
-- **Reporting**
-  - Excel exports
-  - CSV exports
-  - Automated analysis reports
-
----
-
-## Project Architecture
-
-```text
-ATEscope/
-│
-├── src/
-│   └── atescope/
-│       ├── io/
-│       │   ├── stdf_reader.py
-│       │   ├── csv_reader.py
-│       │   └── excel_reader.py
-│       │
-│       ├── core/
-│       │   ├── dataset.py
-│       │   └── configuration.py
-│       │
-│       ├── analysis/
-│       │   ├── yield_analysis.py
-│       │   ├── bin_analysis.py
-│       │   ├── parametric.py
-│       │   └── statistics.py
-│       │
-│       ├── visualization/
-│       │   ├── histogram.py
-│       │   ├── wafermap.py
-│       │   └── trends.py
-│       │
-│       ├── reporting/
-│       │   └── excel.py
-│       │
-│       └── cli.py
-│
-├── tests/
-├── examples/
-├── docs/
-├── pyproject.toml
-└── README.md
-```
-
----
-
-## Installation
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/ATEscope.git
-cd ATEscope
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-Activate it:
-
-**Windows:**
+## Install
 
 ```powershell
-.venv\Scripts\Activate.ps1
-```
-
-**Linux / macOS:**
-
-```bash
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 ```
 
----
+## Quick start
 
-## Usage
-
-ATEscope is intended to support both command-line workflows and direct Python integration.
-
-### Command-line interface
-
-Planned commands:
-
-```bash
-atescope inspect wafer_001.stdf
-
-atescope yield wafer_001.stdf
-
-atescope bins wafer_001.stdf
-
-atescope parametric wafer_001.stdf --test 1234
+```powershell
+atescope inspect examples\wafer_A.csv examples\wafer_B.csv
+atescope yield examples\wafer_A.csv examples\wafer_B.csv --by wafer_id
+atescope bins examples\wafer_A.csv examples\wafer_B.csv --kind soft
+atescope parametric examples\wafer_A.csv examples\wafer_B.csv --test RRAM_READ_CURRENT --by wafer_id
+atescope export examples\wafer_A.csv examples\wafer_B.csv --output outputs\comparison.xlsx
 ```
 
-### Python API
+## CSV/XLSX input schema
 
-Example workflow:
+Long-format input is recommended: one row per test execution, with DUT metadata repeated on each row.
 
-```python
-from atescope import STDF
+Recognized aliases include `lot_id`/`lot`, `wafer_id`/`wafer`, `part_id`/`dut`, `site`, `test_num`, `test_name`, `result`/`value`, `passed`/`pass`, `hard_bin`/`hbin`, and `soft_bin`/`sbin`.
 
-# Load test data
-data = STDF.load("wafer_001.stdf")
+## Data model
 
-# Inspect file information
-print(data.info())
+- `parts`: one row per DUT, with lot/wafer/site/pass-bin metadata.
+- `measurements`: one row per test execution, linked to a DUT using `part_key`.
 
-# Retrieve available tests
-print(data.tests())
+Yield excludes DUTs whose pass/fail status is unknown; the summary reports those separately. Hard and soft bins remain separate.
 
-# Calculate yield
-print(data.yield_summary())
+## STDF strategy
+
+STDF is the interchange format; tester-specific interpretation belongs in separate adapters/configuration. Before enabling the reader, validate record handling, scaling, validity flags, retests, multisite interleaving, bin definitions and metadata against real files from both tester families.
+
+## Development
+
+```powershell
+python -m pytest
 ```
 
-*Note: The interface above describes the intended API and will evolve during development.*
-
----
-
-## Development Roadmap
-
-| Version | Planned functionality |
-|---|---|
-| v0.1 | Project foundation and data model |
-| v0.2 | CSV and Excel readers |
-| v0.3 | STDF reader |
-| v0.4 | Yield, bin and parametric analysis |
-| v0.5 | Multi-wafer and lot comparison |
-| v0.6 | Visualization and wafer maps |
-| v0.7 | Custom analysis plugins |
-| v0.8 | Automated reporting |
-| v1.0 | Stable team release with GUI |
-
----
-
-## Design Principles
-
-ATEscope is being developed around five principles:
-
-1. **Modularity:** Every analysis capability should be independently reusable.
-2. **Customization:** Engineers should be able to implement their own analysis methods.
-3. **Consistency:** Different data formats should produce a unified data model.
-4. **Scalability:** The architecture should support large datasets and multiple wafers.
-5. **Accessibility:** Both Python developers and engineers without programming experience should be able to use the toolkit.
-
----
-
-## Technology Stack
-
-- Python
-- Pandas
-- NumPy
-- Matplotlib
-- Plotly
-- Pytest
-- OpenPyXL
-
----
-
-## Contributing
-
-ATEscope is intended to grow as a collaborative engineering project.
-
-Contributions may include:
-
-- New data format readers
-- Custom test analysis algorithms
-- Visualization modules
-- Statistical analysis methods
-- Bug fixes and performance improvements
-- Documentation and examples
-
----
-
-## License
-
-License: To be determined.
-
----
-
-**ATEscope — Built for test engineers, by test engineers.**
+Do not use unqualified prototype results for production disposition. Validate calculations against known-good tester/DANA outputs first.
